@@ -32,6 +32,8 @@
 
 - 新增 iOS 27 电池图标样式
 
+逐条改动（GPL-3.0 §5(a) 要求的修改说明）见 [MODIFICATIONS.md](MODIFICATIONS.md)。
+
 ## 安装
 
 1. 设备已 root，装了 LSPosed
