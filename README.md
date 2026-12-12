@@ -3,46 +3,50 @@
 <img src="img/header.png" width="100%" alt="Hyper Helper"/>
 
 <br>
-<br>
 
-[![GitHub License](https://img.shields.io/github/license/HowieHChen/XiaomiHelper?style=flat-square&labelColor=%23444444&color=%231F83FE)](https://github.com/HowieHChen/XiaomiHelper/blob/master/LICENSE)
-[![GitHub Repo Stars](https://img.shields.io/github/stars/HowieHChen/XiaomiHelper?style=flat-square&labelColor=%23444444&color=%231F83FE)](https://github.com/HowieHChen/XiaomiHelper/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/HowieHChen/XiaomiHelper?style=flat-square&labelColor=%23444444&color=%231F83FE)](https://github.com/HowieHChen/XiaomiHelper/forks)
+# Hyper Helper · zhuangtailan 定制版
 
-[![GitHub Release](https://img.shields.io/github/v/release/HowieHChen/XiaomiHelper?include_prereleases&display_name=tag&style=flat-square&labelColor=%23444444)](https://github.com/HowieHChen/XiaomiHelper/releases/latest)
-[![GitHub Release Date](https://img.shields.io/github/release-date/HowieHChen/XiaomiHelper?display_date=published_at&style=flat-square&labelColor=%23444444)](https://github.com/HowieHChen/XiaomiHelper/releases/latest)
-[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/HowieHChen/XiaomiHelper/total?style=flat-square&labelColor=%23444444)](https://github.com/HowieHChen/XiaomiHelper/releases/latest)
+基于 [HowieHChen/XiaomiHelper](https://github.com/HowieHChen/XiaomiHelper) 的个人定制分支，
+针对 HyperOS 4（Android 17）精简了功能，并重做了状态栏图标层。
 
-**简体中文** | [日本語](README_JP.md) | [English](README_EN-US.md) | [Português (Brasil)](README_PT-BR.md) | [Tiếng Việt](README_VI.md)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
 </div>
 
-## 介绍
+## 这是什么
 
-HyperOS 的轻量级模块，专注于提升日常使用体验。  
-基于小米 15 Pro 的最新稳定版 HyperOS China 开发。  
+一个 LSPosed 模块，界面只保留三块：**模块设置 / 系统界面 / 关于模块**。
+包名 `com.zhuangtailan.helper`，版本 26.05（26050）。
 
-加入 [Telegram 频道](https://t.me/lackluster_stuff) 以反馈问题并获取内部更新。
+## 主要改动
 
-## 贡献翻译
+- **iOS 27 电池样式**：用主题长图替换系统 `res/raw` 电池长图，提供「仅图标」与「内部百分比」两套
+  - 强制打开 legacy 长图路径（`battery_meter_use_legacy_drawable`），系统自带百分比数字不再与图标叠加
+  - 状态栏与控制中心按各自位置独立取样式
+  - 深浅色切换复用系统的 `getDarkIntensity`，与其它状态栏图标同帧过渡，不硬切
+- **状态栏**：堆叠信号、隐藏原生双卡图标、5G 图标独立槽位、图标顺序重排、锁屏三信号图标修复
+- **手势**：区域采样与单击/双击空白区域逻辑重写
+- 移除通知中心与超级岛相关功能
 
-我们使用了 Hosted Weblate 进行项目翻译同步，您可以在[这里](https://hosted.weblate.org/engage/hyper-helper/)为本项目贡献翻译。
+## 安装
 
-[![翻译状态](https://hosted.weblate.org/widget/hyper-helper/multi-auto.svg)](https://hosted.weblate.org/engage/hyper-helper/)
+1. 设备已 root，并安装 LSPosed
+2. 安装 Release 里的 APK
+3. LSPosed 中勾选作用域「系统界面」，然后重启系统界面或重启设备
 
-## 仓库
+系统要求：HyperOS 4 / Android 17。电池长图帧高按屏幕 density 自动换算，已验证 density 480 机型。
 
-- [GitHub Repository](https://github.com/HowieHChen/XiaomiHelper)
-- [Xposed Module Repository](https://modules.lsposed.org/module/com.zhuangtailan.helper/)
+## 说明
 
-## 捐赠
+- 电池长图取自主题商店主题，随安装包一并分发；如涉版权问题请联系仓库删除
+- 仅适配 HyperOS 4 的 `MiuiSystemUI`，其它版本可能不生效
+- 出问题先看 LSPosed 日志：模块会输出 `IosBattery:` 前缀的记录
 
-[请我喝杯咖啡](https://github.com/HowieHChen/XiaomiHelper/blob/master/DONATE.md)
-
-## 引用
+## 致谢与引用
 
 ##### GNU General Public License v3.0
 
+- [「XiaomiHelper」by HowieHChen](https://github.com/HowieHChen/XiaomiHelper)（上游项目）
 - [「MaxFreeForm」by YifePlayte](https://github.com/YifePlayte/MaxFreeForm)
 - [「MaxMiPad」by YifePlayte](https://github.com/YifePlayte/MaxMiPad)
 - [「WOMMO」by YifePlayte](https://github.com/YifePlayte/WOMMO)
@@ -67,3 +71,5 @@ HyperOS 的轻量级模块，专注于提升日常使用体验。
 #### Unknown
 
 - [「fcmfix」by kooritea](https://github.com/kooritea/fcmfix)
+
+本项目同样以 GPL-3.0 发布，修改与再分发请遵守同一许可证。
