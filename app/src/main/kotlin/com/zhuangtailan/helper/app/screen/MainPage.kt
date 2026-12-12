@@ -1,0 +1,271 @@
+package com.zhuangtailan.helper.app.screen
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.lackluster.hyperx.navigation.HyperXRoute
+import dev.lackluster.hyperx.navigation.LocalNavigator
+import dev.lackluster.hyperx.ui.component.ImageIcon
+import dev.lackluster.hyperx.ui.dialog.AlertDialog
+import dev.lackluster.hyperx.ui.dialog.AlertDialogMode
+import dev.lackluster.hyperx.ui.layout.HyperXPage
+import dev.lackluster.hyperx.ui.preference.ItemPosition
+import dev.lackluster.hyperx.ui.preference.TextPreference
+import dev.lackluster.hyperx.ui.preference.itemPreferenceGroup
+import com.zhuangtailan.helper.R
+import com.zhuangtailan.helper.data.Constants
+import com.zhuangtailan.helper.data.Route
+import com.zhuangtailan.helper.app.state.AppEnvViewModel
+import com.zhuangtailan.helper.app.utils.SystemCommander
+import com.zhuangtailan.helper.app.utils.showToast
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
+
+private sealed interface MainPageAction {
+    data class NavigateTo(val route: Route) : MainPageAction
+    object OpenMenu : MainPageAction
+    object OpenLSPosed : MainPageAction
+    object RefreshEnvironment : MainPageAction
+    object IgnoreSystemVersionWarning : MainPageAction
+}
+
+@Composable
+fun MainPage(
+    appEnvVm: AppEnvViewModel = koinViewModel()
+) {
+    val context = LocalContext.current
+    val navigator = LocalNavigator.current
+    val scope = rememberCoroutineScope()
+
+    val envState by appEnvVm.envState.collectAsState()
+
+    val showDisabledDialog = remember { mutableStateOf(false) }
+    val showInactiveDialog = remember { mutableStateOf(false) }
+    val showRootDialog = remember { mutableStateOf(false) }
+    val showSystemVersionDialog = remember { mutableStateOf(false) }
+
+    LaunchedEffect(envState) {
+        if (envState.canWork) {
+            showDisabledDialog.value = false
+            showInactiveDialog.value = false
+            showRootDialog.value = false
+            showSystemVersionDialog.value = !envState.isSystemVersionRequirementSatisfied
+        } else if (envState.isModuleActivated) {
+            showInactiveDialog.value = false
+            showSystemVersionDialog.value = false
+            if (!envState.isModuleEnabled) {
+                showDisabledDialog.value = true
+                showRootDialog.value = false
+            } else if (!envState.isRootRequirementSatisfied) {
+                showRootDialog.value = true
+                showDisabledDialog.value = false
+            }
+        } else {
+            delay(500.milliseconds)
+            showInactiveDialog.value = true
+            showDisabledDialog.value = false
+            showRootDialog.value = false
+            showSystemVersionDialog.value = false
+        }
+    }
+
+    val onAction: (MainPageAction) -> Unit = { action ->
+        when (action) {
+            is MainPageAction.NavigateTo -> {
+                navigator.popUntil { it is HyperXRoute.Main }
+                navigator.push(action.route)
+            }
+            is MainPageAction.OpenMenu -> {
+                navigator.popUntil { it is HyperXRoute.Main }
+                navigator.push(Route.Menu)
+            }
+            is MainPageAction.OpenLSPosed -> {
+                scope.launch {
+                    val result = SystemCommander.execAsync(
+                        command = Constants.CMD_LSPOSED,
+                        useRoot = true,
+                        silent = true
+                    )
+                    if (!result.isSuccess) {
+                        context.showToast(result.err, true)
+                    }
+                }
+            }
+            is MainPageAction.RefreshEnvironment -> {
+                appEnvVm.refreshEnvState()
+            }
+            is MainPageAction.IgnoreSystemVersionWarning -> {
+                appEnvVm.ignoreSystemVersionWarning()
+            }
+        }
+    }
+
+    MainPageContent(
+        onAction = onAction
+    )
+
+    AlertDialog(
+        visible = showDisabledDialog.value,
+        onDismissRequest = { showDisabledDialog.value = false},
+        title = stringResource(R.string.dialog_warning),
+        message = stringResource(R.string.main_module_disabled_tips),
+        cancelable = false,
+        mode = AlertDialogMode.NegativeAndPositive,
+        negativeText = stringResource(R.string.button_ignore),
+        positiveText = stringResource(R.string.button_enable)
+    ) {
+        showDisabledDialog.value = false
+        onAction(MainPageAction.NavigateTo(Route.ModuleSettings))
+    }
+    AlertDialog(
+        visible = showInactiveDialog.value,
+        onDismissRequest = { showInactiveDialog.value = false },
+        title = stringResource(R.string.dialog_error),
+        message = stringResource(R.string.main_module_inactive_tips),
+        cancelable = false,
+        mode = AlertDialogMode.NegativeAndPositive,
+        negativeText = stringResource(R.string.button_ignore),
+        positiveText = stringResource(R.string.main_module_inactive_dialog_lsposed)
+    ) {
+        onAction(MainPageAction.OpenLSPosed)
+    }
+    AlertDialog(
+        visible = showRootDialog.value,
+        onDismissRequest = { showRootDialog.value = false },
+        title = stringResource(R.string.dialog_warning),
+        message = stringResource(R.string.main_app_root_tips),
+        cancelable = false,
+        mode = AlertDialogMode.NegativeAndPositive,
+        negativeText = stringResource(R.string.button_ignore),
+        positiveText = stringResource(R.string.button_enable)
+    ) {
+        onAction(MainPageAction.RefreshEnvironment)
+    }
+    AlertDialog(
+        visible = showSystemVersionDialog.value,
+        onDismissRequest = { showSystemVersionDialog.value = false },
+        title = stringResource(R.string.dialog_warning),
+        message = stringResource(R.string.main_system_version_tips),
+        mode = AlertDialogMode.NegativeAndPositive,
+        negativeText = stringResource(R.string.button_do_not_remind),
+        positiveText = stringResource(R.string.button_ignore),
+        onNegativeButton = {
+            showSystemVersionDialog.value = false
+            onAction(MainPageAction.IgnoreSystemVersionWarning)
+        }
+    )
+}
+
+@Composable
+private fun MainPageContent(
+    onAction: (MainPageAction) -> Unit
+) {
+    val showTopPopup = remember { mutableStateOf(false) }
+    val hapticFeedback = LocalHapticFeedback.current
+
+    val contextMenuItems = listOf(
+        stringResource(R.string.ui_title_menu_reboot),
+        stringResource(R.string.menu_shortcut_lsposed)
+    )
+
+    HyperXPage(
+        title = stringResource(R.string.page_main),
+        navigationIcon = {},
+        actions = {
+            OverlayListPopup(
+                show = showTopPopup.value,
+                popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
+                alignment = PopupPositionProvider.Align.TopEnd,
+                onDismissRequest = { showTopPopup.value = false }
+            ) {
+                ListPopupColumn {
+                    contextMenuItems.forEachIndexed { index, string ->
+                        DropdownImpl(
+                            text = string,
+                            optionSize = contextMenuItems.size,
+                            isSelected = false,
+                            onSelectedIndexChange = {
+                                when (it) {
+                                    0 -> onAction(MainPageAction.OpenMenu)
+                                    1 -> onAction(MainPageAction.OpenLSPosed)
+                                }
+                                showTopPopup.value = false
+                            },
+                            index = index
+                        )
+                    }
+                }
+            }
+            IconButton(
+                modifier = Modifier
+                    .padding(end = 21.dp)
+                    .size(40.dp),
+                onClick = {
+                    showTopPopup.value = true
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                },
+                holdDownState = showTopPopup.value
+            ) {
+                Icon(
+                    modifier = Modifier.size(26.dp),
+                    imageVector = MiuixIcons.More,
+                    contentDescription = "Menu",
+                    tint = MiuixTheme.colorScheme.onSurfaceSecondary
+                )
+            }
+        }
+    ) {
+        itemPreferenceGroup(
+            key = "MAIN_MODULE",
+            position = ItemPosition.First
+        ) {
+            TextPreference(
+                icon = ImageIcon(R.drawable.ic_header_hyper_helper_gray),
+                title = stringResource(R.string.page_module),
+            ) { onAction(MainPageAction.NavigateTo(Route.ModuleSettings)) }
+        }
+        itemPreferenceGroup(
+            key = "MAIN_SCOPE",
+        ) {
+            TextPreference(
+                icon = ImageIcon(R.drawable.ic_header_systemui),
+                title = stringResource(R.string.page_systemui),
+                onClick = { onAction(MainPageAction.NavigateTo(Route.SystemUI)) },
+            )
+        }
+        itemPreferenceGroup(
+            key = "MAIN_ABOUT",
+            position = ItemPosition.Last
+        ) {
+            TextPreference(
+                icon = ImageIcon(R.drawable.ic_header_about),
+                title = stringResource(R.string.page_about),
+                onClick = { onAction(MainPageAction.NavigateTo(Route.About)) },
+            )
+        }
+    }
+}
